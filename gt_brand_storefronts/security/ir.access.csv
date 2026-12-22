@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+brand_read,Brand reader,gt.storefront.brand,group_user,r,
+brand_manage,Brand manager,gt.storefront.brand,group_manager,crud,
+brand_scope,Brand ownership,gt.storefront.brand,,crud,"['|',('company_id','=',False),('company_id','in',company_ids)]"
+page_read,Page reader,gt.storefront.page,group_user,r,
+page_manage,Page manager,gt.storefront.page,group_manager,crud,
+page_scope,Page ownership,gt.storefront.page,,crud,"[('company_id','in',company_ids)]"
+assignment_manage,Brand assignment,gt.storefront.brand.assignment.wizard,group_manager,crud,
