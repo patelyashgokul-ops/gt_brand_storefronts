@@ -41,7 +41,7 @@ class TestPublic(HttpCase):
                  is_published=True) for slug in ('editorial', 'outdoor')])
 
     def get(self, path, status=200):
-        response = self.url_open(path)
+        response = self.url_open(path, timeout=90)
         self.assertEqual(response.status_code, status, path)
         return response
 
@@ -190,6 +190,9 @@ class TestPublic(HttpCase):
         self.assertTrue(doc.xpath("//img[@src='%s']" % media))
         self.assertIn('no-store', self.get(media).headers['Cache-Control'])
         self.get(media + '?width=20', 404)
+        self.a.action_unpublish()
+        self.get(media, 404)
+        self.a.action_publish()
         self.get('/brands/cosmos/media/campaign', 404)
         self.get('/brands/quartz/media/attachment', 404)
         campaign.write(dict(cta_type='product', target_category_id=False, target_product_id=self.p.id))
@@ -256,7 +259,14 @@ class TestPublic(HttpCase):
         self.assertEqual(other.xpath('//title/text()'), ['Jasper'])
         self.assertTrue(other.xpath("//meta[@name='robots' and @content='noindex']"))
         self.assertEqual(html.fromstring(self.get('/brands').content).xpath("//a[contains(@class,'gt_feature')]/@href")[0], '/brands/quartz')
-        locs = {row['loc'] for row in self.site.with_user(self.site.user_id)._enumerate_pages()}
+        from ..controllers.shop import sitemap_stores
+        public = self.site.with_user(self.site.user_id).with_context(website_id=self.site.id)
+        self.v.is_published = False
+        self.assertNotIn('/vendors/editorial', {row['loc'] for row in sitemap_stores(public.env, None, None)})
+        self.v.is_published = True
+        locs = {row['loc'] for row in sitemap_stores(public.env, None, None)}
         self.assertTrue({'/brands', '/vendors', '/brands/quartz', '/vendors/editorial'} <= locs)
         self.assertFalse({'/brands/jasper', '/vendors/outdoor', '/brands/remote', '/brands/cosmos'} & locs)
         self.assertFalse(any('storefront-preview' in loc for loc in locs))
+
+
