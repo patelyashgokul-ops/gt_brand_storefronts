@@ -22,7 +22,7 @@
                                 <t t-call="gt_brand_storefronts.logo"/>
                                 <h3 class="h5 mt-3" t-out="card['title']"/>
                                 <p t-if="card['summary']" t-out="card['summary']"/>
-                                <span class="mt-auto small"><t t-out="card['count']"/> products</span>
+                                <span class="mt-auto small"><t t-if="card['count'] == 1">1 product</t><t t-else=""><t t-out="card['count']"/> products</t></span>
                                 <strong class="mt-2 text-primary"><t t-if="vendor">Explore collection</t><t t-else="">Explore brand</t> →</strong>
                             </a>
                         </div>
@@ -79,7 +79,7 @@
                     <button class="btn btn-primary">Search</button>
                 </form>
                 <div t-if="gt_action" class="small">
-                    <strong t-out="search_count"/> products
+                    <t t-if="search_count == 1">1 product</t><t t-else=""><strong t-out="search_count"/> products</t>
                     <span t-if="not search_count"> · No products available for this selection.</span>
                     <a class="ms-2" t-att-href="gt_page['url'] if gt_page else keep(shop_path, search=0, **reset_filters)">Reset filters</a>
                 </div>

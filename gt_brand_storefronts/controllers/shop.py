@@ -15,10 +15,10 @@ _scope = ContextVar('gt_store_scope', default=None)
 
 
 class Storefront(WebsiteSale):
-    @route(['/brands', '/vendors', '/brands/page/<int:page>', '/vendors/page/<int:page>'],
+    @route(['/<any(brands,vendors):section>', '/<any(brands,vendors):section>/page/<int:page>'],
            type='http', auth='public', website=True, methods=['GET'], sitemap=False)
-    def directory(self, page=1, q='', **kw):
-        kind = request.httprequest.path.strip('/').split('/')[0][:-1]
+    def directory(self, section, page=1, q='', **kw):
+        kind = section[:-1]
         catalog = Catalog(self.env)
         domain = catalog.scope(kind)
         if len(q) > 100 or not str(page).isascii() or not str(page).isdigit() or len(str(page)) > 6:
@@ -28,7 +28,9 @@ class Storefront(WebsiteSale):
         path = '/' + kind + 's'
         pager = catalog.site.pager(url=path, total=catalog.pages.search_count(domain),
                                    page=int(page), step=24, url_args={'q': q})
-        pages = catalog.pages.search(domain, order='sequence, public_display_name, id',
+        pages = catalog.pages.search_fetch(domain, ['slug', 'page_type', 'public_display_name',
+                                           'featured', 'short_description', 'brand_id', 'logo'],
+                                     order='sequence, public_display_name, id',
                                      offset=pager['offset'], limit=24)
         counts = catalog.counts(pages, kind)
         cards = [dict(catalog.card(p), count=counts.get(p.id, 0)) for p in pages]
@@ -62,7 +64,9 @@ class Storefront(WebsiteSale):
         for key in ('brands', 'gt_store', 'order', 'category'):
             if len(request.httprequest.args.getlist(key)) > 1:
                 raise NotFound()
-        post.pop('extra_domain', None)
+        for key in ('extra_domain', 'attribute_value_dict', 'conversion_rate', 'display_currency',
+                    'website_id', 'company_id'):
+            post.pop(key, None)
         if post.get('order') and post['order'] not in dict(site._get_product_sort_mapping()):
             raise NotFound()
         pages = None
@@ -78,6 +82,13 @@ class Storefront(WebsiteSale):
         if not pages:
             return super().shop(page=page, category=category, **post)
 
+        if len(post) > 64 or any(len(k) > 256 or not isinstance(v, (str, int, float))
+                                 or len(str(v)) > 2048 for k, v in post.items()):
+            raise NotFound()
+        if request.httprequest.path != '/shop/reload' and 'category' in request.httprequest.args:
+            raise NotFound()
+        if 'tags' in post and not site.is_view_active('website_sale.filter_products_tags'):
+            post.pop('tags')
         if category:
             if isinstance(category, (str, int)) and (len(str(category)) > 9 or not str(category).isascii()
                                                     or not str(category).isdigit()):
@@ -128,7 +139,8 @@ class Storefront(WebsiteSale):
             result.update(gt_page=dict(catalog.card(page), cover=bool(page.cover_image),
                                        body=page.description, vendor=page.page_type == 'vendor'))
         elif catalog.site.has_ecommerce_access():
-            options = catalog.pages.search(catalog.scope('brand'), order='sequence, public_display_name, id')
+            options = catalog.pages.search_fetch(catalog.scope('brand'), ['slug', 'public_display_name'],
+                                                 order='sequence, public_display_name, id')
             selected = scope[1].mapped('slug') if scope else []
             result['gt_brands'] = [
                 (p.public_display_name, p.slug in selected,
