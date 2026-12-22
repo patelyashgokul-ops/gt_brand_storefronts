@@ -195,6 +195,12 @@ class TestPublic(HttpCase):
         self.a.action_publish()
         self.get('/brands/cosmos/media/campaign', 404)
         self.get('/brands/quartz/media/attachment', 404)
+        binary = f'/web/content/gt.storefront.campaign/{campaign.id}/banner_image'
+        self.assertIn(self.url_open(binary, timeout=90).status_code, (403, 404))
+        for attachment in self.env['ir.attachment'].search([
+                ('res_model', '=', campaign._name), ('res_id', '=', campaign.id),
+                ('res_field', '=', 'banner_image')]):
+            self.assertIn(self.url_open(f'/web/content/{attachment.id}', timeout=90).status_code, (403, 404))
         campaign.write(dict(cta_type='product', target_category_id=False, target_product_id=self.p.id))
         self.assertEqual(html.fromstring(self.get(path).content).xpath(href)[0], self.p.website_url)
         self.p.is_published = False

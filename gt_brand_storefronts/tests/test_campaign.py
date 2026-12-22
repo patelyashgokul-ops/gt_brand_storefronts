@@ -28,6 +28,8 @@ class TestCampaign(StorefrontCase):
         c.priority = 123
         self.assertEqual((c.website_id, c.company_id, c.priority), (self.site, self.a, 123))
         with self.assertRaises(AccessError):
+            c.with_user(self.env.ref('base.public_user')).read(['name'])
+        with self.assertRaises(AccessError):
             c.with_user(self.reader).priority = 9
         remote = self.page(website_id=self.site3.id, brand_id=self.other.id)
         with self.assertRaises(AccessError):
