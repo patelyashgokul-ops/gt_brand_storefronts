@@ -1,0 +1,54 @@
+.gt_sf {
+    overflow-wrap: anywhere;
+    min-width: 0;
+    img { max-width: 100%; }
+    a:focus-visible, summary:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+    .gt_intro, &.gt_hero, .gt_feature {
+        background: linear-gradient(115deg, rgba(var(--bs-primary-rgb), .11), rgba(var(--bs-primary-rgb), .02));
+    }
+    .gt_intro { padding: clamp(1.25rem, 5vw, 4rem); border-radius: 1.25rem; }
+    form { max-width: 34rem; }
+    .gt_grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.25rem; }
+    .gt_card, .gt_panel {
+        border: 1px solid var(--bs-border-color);
+        border-radius: 1rem;
+        padding: 1rem;
+    }
+    .gt_card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2rem 1rem;
+        color: inherit;
+        text-align: center;
+        text-decoration: none;
+        &:hover { border-color: var(--bs-primary); box-shadow: 0 .5rem 2rem rgba(0,0,0,.07); }
+    }
+    .gt_logo, .gt_initial { height: 5rem; width: 8rem; object-fit: contain; }
+    .gt_initial {
+        display: grid;
+        place-items: center;
+        width: 5rem;
+        border-radius: 50%;
+        font-weight: bold;
+        font-size: 2rem;
+        background: rgba(var(--bs-primary-rgb), .12);
+    }
+    .gt_cover { width: 100%; height: clamp(10rem, 26vw, 26rem); object-fit: cover; }
+    .gt_links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        max-height: 16rem;
+        overflow: auto;
+        padding: .4rem;
+        a {
+            padding: .45rem .85rem;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 1.4rem;
+            color: inherit;
+            text-decoration: none;
+            &:hover, &[aria-current] { background: rgba(var(--bs-primary-rgb), .12); border-color: var(--bs-primary); }
+        }
+    }
+}

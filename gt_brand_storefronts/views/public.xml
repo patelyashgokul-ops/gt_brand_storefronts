@@ -1,0 +1,106 @@
+<odoo>
+    <template id="directory" name="Storefront directory">
+        <t t-call="website.layout">
+            <div id="wrap" class="gt_sf container py-5">
+                <header class="gt_intro">
+                    <a href="/shop">Shop</a>
+                    <h1 class="display-4 fw-bold my-3"><t t-if="vendor">Vendor Collections</t><t t-else="">Brands</t></h1>
+                    <form method="get" t-att-action="path" class="input-group" role="search">
+                        <input class="form-control" type="search" name="q" maxlength="100" t-att-value="q"
+                               placeholder="Search by name" aria-label="Search by name"/>
+                        <button class="btn btn-primary">Search</button>
+                    </form>
+                </header>
+                <p t-if="not cards" class="py-5">No collections found. <a t-att-href="path">Reset search</a> or <a href="/shop">browse the shop</a>.</p>
+                <t t-foreach="[True, False]" t-as="featured">
+                    <t t-set="group_cards" t-value="[c for c in cards if c['featured'] == featured]"/>
+                    <section t-if="group_cards" class="mt-5">
+                        <h2 class="h4 mb-3"><t t-if="featured">Featured</t><t t-elif="vendor">Explore collections</t><t t-else="">Explore brands</t></h2>
+                        <div class="gt_grid">
+                            <a t-foreach="group_cards" t-as="card" t-att-href="card['url']"
+                               t-attf-class="gt_card #{'gt_feature' if featured else ''}">
+                                <t t-call="gt_brand_storefronts.logo"/>
+                                <h3 class="h5 mt-3" t-out="card['title']"/>
+                                <p t-if="card['summary']" t-out="card['summary']"/>
+                                <span class="mt-auto small"><t t-out="card['count']"/> products</span>
+                                <strong class="mt-2 text-primary"><t t-if="vendor">Explore collection</t><t t-else="">Explore brand</t> →</strong>
+                            </a>
+                        </div>
+                    </section>
+                </t>
+                <div class="mt-4"><t t-call="website.pager"/></div>
+            </div>
+        </t>
+    </template>
+    <template id="logo">
+        <img t-if="card['logo']" t-att-src="card['url'] + '/media/logo'" t-att-alt="card['title']" class="gt_logo" loading="lazy"/>
+        <span t-else="" class="gt_initial" aria-hidden="true" t-out="card['title'][:1]"/>
+    </template>
+    <template id="shop" inherit_id="website_sale.products">
+        <xpath expr="//div[@id='o_wsale_container']" position="before">
+            <section t-if="gt_page" class="gt_sf gt_hero">
+                <img t-if="gt_page['cover']" t-att-src="gt_page['url'] + '/media/cover'" alt="" class="gt_cover"/>
+                <div class="container py-5">
+                    <a t-if="gt_page['vendor']" href="/vendors">← Vendor Collections</a>
+                    <a t-else="" href="/brands">← Brands</a>
+                    <div class="mt-4"><t t-call="gt_brand_storefronts.logo" card="gt_page"/></div>
+                    <h1 class="display-4 fw-bold mt-3" t-out="gt_page['title']"/>
+                    <p class="lead" t-out="gt_page['summary']"/>
+                    <a class="btn btn-primary" href="#o_wsale_products_header">Explore products ↓</a>
+                </div>
+            </section>
+        </xpath>
+        <xpath expr="//div[@id='o_wsale_container']" position="after">
+            <section t-if="gt_page and gt_page['body']" class="gt_sf container py-5">
+                <h2 class="h4">About <t t-out="gt_page['title']"/></h2>
+                <div t-out="gt_page['body']"/>
+            </section>
+        </xpath>
+        <xpath expr="//header[@id='o_wsale_products_header']" position="inside">
+            <div class="gt_sf py-2" t-if="gt_brands or gt_page">
+                <details t-if="gt_brands" class="gt_panel" t-att-open="'open' if gt_action else None">
+                    <summary class="fw-bold">Brands</summary>
+                    <nav class="gt_links mt-2" aria-label="Brands">
+                        <a t-foreach="gt_brands" t-as="option" t-att-href="option[2]" t-att-aria-current="'true' if option[1] else None">
+                            <t t-out="option[0]"/><t t-if="option[1]"> ×</t>
+                        </a>
+                    </nav>
+                    <a t-if="gt_action" t-att-href="keep(brands=0)">Clear brands</a>
+                </details>
+                <nav t-if="gt_nav" class="gt_links my-3" aria-label="Collection categories">
+                    <a t-att-href="keep(shop_path)">All categories</a>
+                    <a t-foreach="gt_nav" t-as="entry" t-att-href="keep(entry[0])" t-att-aria-current="'true' if category and category.website_url == entry[0] else None">
+                        <t t-out="entry[1]"/> (<t t-out="entry[2]"/>)
+                    </a>
+                </nav>
+                <form t-if="gt_action" method="get" t-att-action="gt_action" class="input-group my-3" role="search">
+                    <input t-foreach="gt_inputs" t-as="param" type="hidden" t-att-name="param[0]" t-att-value="param[1]"/>
+                    <input type="search" name="search" maxlength="256" class="form-control" aria-label="Search products" placeholder="Search products" t-att-value="original_search or search"/>
+                    <button class="btn btn-primary">Search</button>
+                </form>
+                <div t-if="gt_action" class="small">
+                    <strong t-out="search_count"/> products
+                    <span t-if="not search_count"> · No products available for this selection.</span>
+                    <a class="ms-2" t-att-href="gt_page['url'] if gt_page else keep(shop_path, search=0, **reset_filters)">Reset filters</a>
+                </div>
+            </div>
+        </xpath>
+        <xpath expr="//t[@t-if=&quot;is_view_active('website_sale.search')&quot;]" position="attributes">
+            <attribute name="t-if">not gt_action and is_view_active('website_sale.search')</attribute>
+        </xpath>
+        <xpath expr="//t[@t-set='opt_wsale_categories']" position="attributes">
+            <attribute name="t-value">not gt_page and is_view_active('website_sale.products_categories')</attribute>
+        </xpath>
+        <xpath expr="//t[@t-set='opt_wsale_categories_top']" position="attributes">
+            <attribute name="t-value">not gt_page and is_view_active('website_sale.products_categories_top')</attribute>
+        </xpath>
+    </template>
+    <template id="brand_link" inherit_id="website_sale.product">
+        <xpath expr="//div[@id='o_wsale_product_details_content']" position="before">
+            <a t-if="gt_brand" class="gt_sf d-inline-flex gap-2 align-items-center mb-3" t-att-href="gt_brand['url']">
+                <img t-if="gt_brand['logo']" t-att-src="gt_brand['url'] + '/media/logo'" alt="" width="40" height="40" class="object-fit-contain"/>
+                <span>Explore brand · <t t-out="gt_brand['title']"/> →</span>
+            </a>
+        </xpath>
+    </template>
+</odoo>
