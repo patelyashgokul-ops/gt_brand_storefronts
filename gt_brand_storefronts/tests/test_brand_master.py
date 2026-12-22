@@ -10,6 +10,15 @@ class TestBrand(StorefrontCase):
         self.assertFalse(self.shared.company_id)
         self.assertEqual(self.shared.code, 'GT156-NS')
 
+    def test_artwork(self):
+        import base64
+        from odoo.tools import file_open
+        with file_open('gt_brand_storefronts/static/description/icon.png', 'rb') as stream:
+            image = base64.b64encode(stream.read())
+        self.brand.write(dict(logo=image, description='<p>Trail gear</p>'))
+        self.assertTrue(self.brand.logo)
+        self.assertIn('Trail gear', self.brand.description)
+
     def test_02_owned(self):
         self.assertEqual(self.brand.company_id, self.a)
         self.other.code = 'up'
