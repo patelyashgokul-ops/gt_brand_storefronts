@@ -26,7 +26,8 @@
                                 <strong class="mt-2 text-primary"><t t-if="vendor">Explore collection</t><t t-else="">Explore brand</t> →</strong>
                             </a>
                         </div>
-                    </section>
+
+            </section>
                 </t>
                 <div class="mt-4"><t t-call="website.pager"/></div>
             </div>
@@ -36,9 +37,55 @@
         <img t-if="card['logo']" t-att-src="card['url'] + '/media/logo'" t-att-alt="card['title']" class="gt_logo" loading="lazy"/>
         <span t-else="" class="gt_initial" aria-hidden="true" t-out="card['title'][:1]"/>
     </template>
+    <template id="metadata" inherit_id="website.layout">
+        <xpath expr="//t[@t-if='not title']" position="before">
+            <t t-if="gt_seo" t-set="title" t-value="gt_seo['title']"/>
+        </xpath>
+        <xpath expr="//meta[@name='robots']" position="attributes">
+            <attribute name="t-if">no_index or (gt_seo and gt_seo['exclude'])</attribute>
+        </xpath>
+        <xpath expr="//meta[@name='description']" position="before">
+            <t t-if="gt_seo" t-set="meta_description" t-value="gt_seo['description']"/>
+            <t t-foreach="gt_seo['og'].items() if gt_seo else []" t-as="item">
+                <meta t-if="item[1]" t-att-property="item[0]" t-att-content="item[1]"/>
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-if='seo_object and not disable_opengraph']" position="attributes">
+            <attribute name="t-if">not gt_seo and seo_object and not disable_opengraph</attribute>
+        </xpath>
+        <xpath expr="//link[@rel='canonical']" position="attributes">
+            <attribute name="t-att-href">gt_seo['canonical'] if gt_seo else website._get_canonical_url()</attribute>
+        </xpath>
+    </template>
     <template id="shop" inherit_id="website_sale.products">
         <xpath expr="//div[@id='o_wsale_container']" position="before">
             <section t-if="gt_page" class="gt_sf gt_hero">
+                <div t-if="gt_return" class="alert alert-warning text-center mb-0">
+                    <strong>PREVIEW MODE — NOT PUBLIC</strong>
+                    <span t-if="gt_simulated"> · Simulated campaign</span>
+                    <a t-att-href="gt_return" class="ms-3 alert-link">Return to configuration</a>
+                </div>
+                <div t-if="gt_offer" class="container py-5">
+                    <div class="row align-items-center gy-4">
+                        <div class="col">
+                            <a t-att-href="'/vendors' if gt_page['vendor'] else '/brands'" class="d-inline-flex align-items-center gap-3 fw-bold">
+                                <t t-call="gt_brand_storefronts.logo" card="gt_page"/>
+                                <span t-out="gt_page['title']"/>
+                            </a>
+                            <h1 class="display-4 fw-bold mt-4" t-out="gt_offer['headline'] or gt_page['title']"/>
+                            <p class="lead" t-out="gt_offer['subtitle'] or gt_page['summary']"/>
+                            <p t-if="gt_offer['description']" t-out="gt_offer['description']"/>
+                            <a class="btn btn-primary btn-lg" t-att-href="gt_offer['href']">
+                                <t t-if="gt_offer['label']" t-out="gt_offer['label']"/>
+                                <t t-else="">Explore products ↓</t>
+                            </a>
+                        </div>
+                        <div class="col-12 col-lg-6" t-if="gt_offer['banner']">
+                            <img class="gt_banner" alt="" t-att-src="gt_page['url'] + '/media/campaign'"/>
+                        </div>
+                    </div>
+                </div>
+                <t t-else="">
                 <img t-if="gt_page['cover']" t-att-src="gt_page['url'] + '/media/cover'" alt="" class="gt_cover"/>
                 <div class="container py-5">
                     <a t-if="gt_page['vendor']" href="/vendors">← Vendor Collections</a>
@@ -48,6 +95,7 @@
                     <p class="lead" t-out="gt_page['summary']"/>
                     <a class="btn btn-primary" href="#o_wsale_products_header">Explore products ↓</a>
                 </div>
+                </t>
             </section>
         </xpath>
         <xpath expr="//div[@id='o_wsale_container']" position="after">
@@ -104,3 +152,4 @@
         </xpath>
     </template>
 </odoo>
+

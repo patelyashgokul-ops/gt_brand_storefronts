@@ -34,6 +34,7 @@
         font-size: 2rem;
         background: rgba($primary, .12);
     }
+    .gt_banner { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 1.25rem; }
     .gt_cover { width: 100%; height: clamp(10rem, 26vw, 26rem); object-fit: cover; }
     .gt_links {
         display: flex;

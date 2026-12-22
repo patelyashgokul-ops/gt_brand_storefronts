@@ -172,3 +172,91 @@ class TestPublic(HttpCase):
             scoped = self.titles('/brands/quartz', [self.p.name])
             price = "//*[contains(@class,'oe_product_cart')]//*[contains(@class,'oe_currency_value')]/.."
             self.assertEqual(*[doc.xpath(price)[0].text_content() for doc in (native, scoped)])
+
+    def offer(self, page=None, **kw):
+        vals = dict(name='Internal offer', headline='Field <script>test()</script>', banner_image=self.a.logo,
+                    storefront_id=(page or self.a).id, start_datetime='2001-01-01', end_datetime='2099-01-01',
+                    is_enabled=True, cta_label='javascript:test()')
+        return self.env['gt.storefront.campaign'].create(vals | kw)
+
+    def test_327_336_382_395_campaign(self):
+        campaign = self.offer(cta_type='category', target_category_id=self.cat.id)
+        path = '/brands/quartz'
+        media = path + '/media/campaign'
+        doc = self.titles(path, [self.p.name, self.q.name])
+        href = "//a[contains(.,'javascript:test()')]/@href"
+        self.assertIn(self.cat.website_url, doc.xpath(href)[0])
+        self.assertFalse(doc.xpath("//h1/script"))
+        self.assertTrue(doc.xpath("//img[@src='%s']" % media))
+        self.assertIn('no-store', self.get(media).headers['Cache-Control'])
+        self.get(media + '?width=20', 404)
+        self.get('/brands/cosmos/media/campaign', 404)
+        self.get('/brands/quartz/media/attachment', 404)
+        campaign.write(dict(cta_type='product', target_category_id=False, target_product_id=self.p.id))
+        self.assertEqual(html.fromstring(self.get(path).content).xpath(href)[0], self.p.website_url)
+        self.p.is_published = False
+        self.assertNotIn('javascript:test()', self.get(path).text)
+        campaign.is_enabled = False
+        self.get(media, 404)
+        campaign.write(dict(cta_type='list', target_product_id=False, is_enabled=True, start_datetime='2098-01-01'))
+        self.get(media, 404)
+        campaign.write(dict(start_datetime='2001-01-01', end_datetime='2002-01-01'))
+        self.get(media, 404)
+        self.offer(self.v, banner_image=False)
+        self.titles('/vendors/editorial', [])
+        self.p.is_published = True
+        self.titles('/vendors/editorial?search=Quartz', [self.p.name])
+        self.assertNotIn('gt_banner', self.get('/vendors/editorial').text)
+
+    def test_337_352_386_388_preview(self):
+        c = self.offer(start_datetime='2098-01-01')
+        path = f'/storefront-preview/{self.a.id}/'
+        selected = path + str(c.id)
+        for url in (path+'0', selected, selected+'/media/campaign'):
+            self.get(url, 404)
+        for i, group in enumerate(('base.group_portal', 'gt_brand_storefronts.group_user',
+                                   'gt_brand_storefronts.group_manager')):
+            login = f'preview156{i}'
+            new_test_user(self.env, login=login, password=login, groups=group)
+            self.authenticate(login, login)
+            if i < 2:
+                self.get(selected, 404)
+                self.get(path+'0', 404)
+        self.get(path+'0')
+        for page in (self.c, self.d):
+            self.get(f'/storefront-preview/{page.id}/0', 404)
+        self.a.is_published = False
+        self.q.is_published = False
+        self.titles(path+'0', [self.p.name])
+        for vals in ({}, dict(is_enabled=False), dict(is_enabled=True, start_datetime='2000-01-01', end_datetime='2001-01-01')):
+            if vals:
+                c.write(vals)
+            before = (c.start_datetime, c.end_datetime, c.is_enabled)
+            r = self.get(selected)
+            self.assertIn('Simulated campaign', r.text)
+            self.assertIn('noindex', r.headers['X-Robots-Tag'])
+            self.assertIn('no-store', r.headers['Cache-Control'])
+            self.get(selected+'/media/campaign')
+            self.assertEqual(before, (c.start_datetime, c.end_datetime, c.is_enabled))
+            self.assertFalse(self.a.is_published)
+            self.get('/brands/quartz/media/campaign', 404)
+            self.get('/brands/quartz?preview=1', 404)
+
+    def test_365_381_metadata(self):
+        self.a.write(dict(seo_title='A <title>', seo_description='Read "this" & more', sequence=-100))
+        self.b.website_indexed = False
+        self.v2.is_published = False
+        self.v2.action_archive()
+        doc = html.fromstring(self.get('/brands/quartz').content)
+        self.assertEqual(doc.xpath('//title/text()'), [self.a.seo_title])
+        self.assertEqual(doc.xpath("//meta[@name='description']/@content"), [self.a.seo_description])
+        self.assertEqual(doc.xpath("//meta[@property='og:title']/@content"), [self.a.seo_title])
+        self.assertEqual(doc.xpath("//link[@rel='canonical']/@href"), [self.site.get_base_url()+'/brands/quartz'])
+        other = html.fromstring(self.get('/brands/jasper').content)
+        self.assertEqual(other.xpath('//title/text()'), ['Jasper'])
+        self.assertTrue(other.xpath("//meta[@name='robots' and @content='noindex']"))
+        self.assertEqual(html.fromstring(self.get('/brands').content).xpath("//a[contains(@class,'gt_feature')]/@href")[0], '/brands/quartz')
+        locs = {row['loc'] for row in self.site.with_user(self.site.user_id)._enumerate_pages()}
+        self.assertTrue({'/brands', '/vendors', '/brands/quartz', '/vendors/editorial'} <= locs)
+        self.assertFalse({'/brands/jasper', '/vendors/outdoor', '/brands/remote', '/brands/cosmos'} & locs)
+        self.assertFalse(any('storefront-preview' in loc for loc in locs))

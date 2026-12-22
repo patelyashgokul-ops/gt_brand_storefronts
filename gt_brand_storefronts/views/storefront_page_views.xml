@@ -44,7 +44,19 @@
         <field name="model">gt.storefront.page</field>
         <field name="arch" type="xml">
             <form>
+                <header groups="gt_brand_storefronts.group_manager">
+                    <button name="action_preview" type="object" string="Preview" invisible="not active"/>
+                    <button name="action_publish" type="object" string="Publish" invisible="is_published or not active" class="btn-primary"/>
+                    <button name="action_unpublish" type="object" string="Unpublish" invisible="not is_published"/>
+                    <button name="action_live" type="object" string="Open Live Storefront" invisible="not is_published"/>
+                </header>
                 <sheet>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_campaigns" type="object" class="oe_stat_button" icon="fa-bullhorn" groups="gt_brand_storefronts.group_manager">
+                            <field name="campaign_count" widget="statinfo" string="Campaigns"/>
+                        </button>
+                    </div>
+                    <div class="alert alert-info" role="alert" groups="gt_brand_storefronts.group_manager" invisible="not empty_catalog">No eligible products yet. You can still publish.</div>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
                     <field name="logo" widget="image" class="oe_avatar"/>
                     <div class="oe_title"><h1><field name="name" placeholder="Internal page name"/></h1></div>
@@ -74,7 +86,9 @@
                                 <list edit="0"><field name="name"/><field name="company_id"/></list>
                             </field>
                         </page>
-                        <page string="SEO"><group><field name="seo_title"/><field name="seo_description"/></group></page>
+                        <page string="SEO"><group><field name="seo_title"/><field name="seo_description"/><field name="og_title"/><field name="og_description"/>
+                            <field name="website_indexed"/>
+                            <div colspan="2">Defaults use the public title and short description. Social sharing uses the cover or logo. The canonical URL follows the website, language and permanent slug.</div></group></page>
                     </notebook>
                 </sheet>
             </form>

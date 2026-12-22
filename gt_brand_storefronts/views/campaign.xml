@@ -1,0 +1,77 @@
+<odoo>
+    <record id="campaign_list" model="ir.ui.view">
+        <field name="name">gt.storefront.campaign.list</field>
+        <field name="model">gt.storefront.campaign</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/><field name="storefront_id"/><field name="website_id"/>
+                <field name="start_datetime"/><field name="end_datetime"/><field name="priority"/>
+                <field name="is_enabled" widget="boolean_toggle"/>
+                <field name="effective_status" widget="badge" decoration-success="effective_status == 'running'" decoration-info="effective_status == 'scheduled'"/>
+            </list>
+        </field>
+    </record>
+    <record id="campaign_search" model="ir.ui.view">
+        <field name="name">gt.storefront.campaign.search</field>
+        <field name="model">gt.storefront.campaign</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/><field name="storefront_id"/><field name="website_id"/><field name="company_id"/>
+                <filter name="enabled" string="Enabled" domain="[('is_enabled','=',True)]"/>
+                <filter name="disabled" string="Disabled" domain="[('is_enabled','=',False)]"/>
+                <separator/>
+                <filter name="scheduled" string="Scheduled" domain="[('effective_status','=','scheduled')]"/>
+                <filter name="running" string="Running" domain="[('effective_status','=','running')]"/>
+                <filter name="expired" string="Expired" domain="[('effective_status','=','expired')]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="campaign_form" model="ir.ui.view">
+        <field name="name">gt.storefront.campaign.form</field>
+        <field name="model">gt.storefront.campaign</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_preview" type="object" string="Preview Campaign" class="btn-primary" invisible="not active"/>
+                    <field name="effective_status" widget="badge" decoration-success="effective_status == 'running'"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Internal campaign name"/></h1></div>
+                    <group>
+                        <group string="Storefront">
+                            <field name="storefront_id" options="{'no_create':True}"/>
+                            <field name="website_id"/><field name="company_id"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="is_enabled"/><field name="priority"/>
+                            <field name="start_datetime"/><field name="end_datetime"/>
+                            <div colspan="2">Times use your timezone. The end is exclusive. Only published pages show campaigns.</div>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="not overlaps">Another period overlaps. Higher priority wins, then latest start and highest ID.</div>
+                    <group>
+                        <group string="Promotional Content">
+                            <field name="headline"/><field name="subtitle"/><field name="description"/>
+                            <field name="banner_image" widget="image" options="{'size':[360,240]}"/>
+                        </group>
+                        <group string="Call to Action">
+                            <field name="cta_label"/><field name="cta_type"/>
+                            <field name="target_product_id" invisible="cta_type != 'product'" required="cta_type == 'product'" options="{'no_create':True}"/>
+                            <field name="target_category_id" invisible="cta_type != 'category'" required="cta_type == 'category'" options="{'no_create':True}"/>
+                            <div colspan="2">Choose a publicly visible product or category from this storefront. Prices follow the shop pricelist.</div>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_campaigns" model="ir.actions.act_window">
+        <field name="name">Campaigns</field>
+        <field name="res_model">gt.storefront.campaign</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p>Schedule your first storefront promotion. Preview it before enabling it.</p></field>
+    </record>
+    <menuitem id="menu_campaigns" parent="menu_storefront" action="action_campaigns" sequence="4" groups="group_manager"/>
+</odoo>
