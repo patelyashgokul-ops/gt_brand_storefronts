@@ -1,0 +1,6 @@
+<odoo>
+    <menuitem id="menu_storefront" name="Storefronts" parent="website.menu_website_configuration" groups="group_user" sequence="45"/>
+    <menuitem id="menu_brands" parent="menu_storefront" action="action_brands" sequence="1"/>
+    <menuitem id="menu_storefronts" parent="menu_storefront" action="action_storefronts" sequence="2"/>
+    <menuitem id="menu_vendors" parent="menu_storefront" action="action_vendors" sequence="3"/>
+</odoo>

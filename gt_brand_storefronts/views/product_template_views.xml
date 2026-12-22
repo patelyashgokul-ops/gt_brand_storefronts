@@ -1,0 +1,26 @@
+<odoo>
+    <record id="product_brand_form" model="ir.ui.view">
+        <field name="name">product.template.brand.form</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <field name="categ_id" position="after">
+                <field name="gt_storefront_brand_id" groups="gt_brand_storefronts.group_manager" domain="[('company_id','in',[False, company_id])]"/>
+                <field name="gt_storefront_brand_id" groups="gt_brand_storefronts.group_user,!gt_brand_storefronts.group_manager" readonly="1"/>
+            </field>
+        </field>
+    </record>
+    <record id="product_brand_search" model="ir.ui.view">
+        <field name="name">product.template.brand.search</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <field name="categ_id" position="after">
+                <field name="gt_storefront_brand_id" groups="gt_brand_storefronts.group_user"/>
+            </field>
+            <xpath expr="//search/group" position="inside">
+                <filter name="gt_brand" string="Brand" groups="gt_brand_storefronts.group_user" context="{'group_by':'gt_storefront_brand_id'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

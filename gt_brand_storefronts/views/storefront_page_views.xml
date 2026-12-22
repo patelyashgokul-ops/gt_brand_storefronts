@@ -1,0 +1,97 @@
+<odoo>
+    <record id="page_list" model="ir.ui.view">
+        <field name="name">gt.storefront.page.list</field>
+        <field name="model">gt.storefront.page</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="website_id"/>
+                <field name="company_id"/>
+                <field name="public_display_name"/>
+                <field name="slug"/>
+                <field name="featured"/>
+                <field name="is_published" widget="boolean_toggle" readonly="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="page_search" model="ir.ui.view">
+        <field name="name">gt.storefront.page.search</field>
+        <field name="model">gt.storefront.page</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="website_id"/>
+                <field name="company_id"/>
+                <field name="brand_id"/>
+                <field name="vendor_id"/>
+                <filter name="published" string="Published" domain="[('is_published','=',True)]"/>
+                <filter name="draft" string="Unpublished" domain="[('is_published','=',False)]"/>
+                <separator/>
+                <filter name="featured" string="Featured" domain="[('featured','=',True)]"/>
+                <separator/>
+                <filter name="current" string="Active" domain="[('active','=',True)]"/>
+                <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
+                <group>
+                    <filter name="website" string="Website" context="{'group_by':'website_id'}"/>
+                    <filter name="company" string="Company" context="{'group_by':'company_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="page_form" model="ir.ui.view">
+        <field name="name">gt.storefront.page.form</field>
+        <field name="model">gt.storefront.page</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="logo" widget="image" class="oe_avatar"/>
+                    <div class="oe_title"><h1><field name="name" placeholder="Internal page name"/></h1></div>
+                    <group>
+                        <group string="Configuration">
+                            <field name="page_type" readonly="identity_locked"/>
+                            <field name="website_id" readonly="identity_locked"/>
+                            <field name="company_id"/>
+                            <field name="brand_id" domain="[('company_id','in',[False, company_id])]" readonly="identity_locked" invisible="page_type != 'brand'" required="page_type == 'brand'"/>
+                            <field name="vendor_id" domain="[('company_id','in',[False, company_id])]" readonly="identity_locked" invisible="page_type != 'vendor'" required="page_type == 'vendor'"/>
+                        </group>
+                        <group string="Publication">
+                            <field name="public_display_name" required="is_published"/>
+                            <field name="slug" readonly="identity_locked"/>
+                            <field name="featured"/>
+                            <field name="is_published" widget="boolean_toggle" readonly="not active"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Presentation">
+                            <group><field name="cover_image" widget="image" options="{'size':[480,180]}"/>
+                                <field name="short_description"/></group>
+                            <field name="description"/>
+                        </page>
+                        <page string="Collection" invisible="page_type != 'vendor'">
+                            <field name="curated_product_ids" domain="[('company_id','in',[False, company_id])]" options="{'no_create':True}">
+                                <list create="0" edit="0"><field name="name"/><field name="company_id"/></list>
+                            </field>
+                        </page>
+                        <page string="SEO"><group><field name="seo_title"/><field name="seo_description"/></group></page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_storefronts" model="ir.actions.act_window">
+        <field name="name">Brand Storefronts</field>
+        <field name="res_model">gt.storefront.page</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('page_type','=','brand')]</field>
+        <field name="context">{'default_page_type':'brand'}</field>
+    </record>
+    <record id="action_vendors" model="ir.actions.act_window">
+        <field name="name">Vendor Pages</field>
+        <field name="res_model">gt.storefront.page</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('page_type','=','vendor')]</field>
+        <field name="context">{'default_page_type':'vendor'}</field>
+    </record>
+</odoo>
