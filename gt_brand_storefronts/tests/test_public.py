@@ -65,6 +65,7 @@ class TestPublic(HttpCase):
         self.get('/brands/quartz', 404)
         self.a.active = False
         self.get('/brands/quartz', 404)
+        (self.c | self.d).write(dict(is_published=False))
         self.brand.active = False
         self.assertNotIn('/brands/quartz', self.get('/brands').text)
         self.get('/brands/quartz', 404)
@@ -124,6 +125,7 @@ class TestPublic(HttpCase):
                       ','.join(['quartz'] * 13)):
             self.get('/shop?brands=' + value, 404)
         self.a.is_published = False
+        (self.c | self.d).write(dict(is_published=False))
         self.brand.active = False
         self.get('/shop?brands=quartz', 404)
 
@@ -132,6 +134,7 @@ class TestPublic(HttpCase):
         self.assertIn('/brands/quartz', self.get(path).text)
         self.a.is_published = False
         self.assertNotIn('/brands/quartz', self.get(path).text)
+        (self.c | self.d).write(dict(is_published=False))
         self.brand.active = False
         self.assertNotIn('/brands/quartz', self.get(path).text)
         self.p.gt_storefront_brand_id = False
