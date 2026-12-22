@@ -47,13 +47,13 @@ class TestPublic(HttpCase):
 
     def titles(self, path, expected):
         doc = html.fromstring(self.get(path).content)
-        titles = [el.text_content().strip() for el in doc.cssselect('.o_wsale_products_item_title')]
+        titles = [el.text_content().strip() for el in doc.xpath("//*[contains(@class,'o_wsale_products_item_title')]/a")]
         self.assertCountEqual(titles, expected, path)
         return doc
 
     def test_201_213_directory(self):
         doc = html.fromstring(self.get('/brands?q=Quartz').content)
-        cards = doc.cssselect('.gt_feature')
+        cards = doc.xpath("//a[contains(@class,'gt_feature')]")
         self.assertEqual(len(cards), 1)
         self.assertIn('Quartz', cards[0].text_content())
         self.assertIn('2 products', cards[0].text_content())
@@ -74,7 +74,7 @@ class TestPublic(HttpCase):
         self.titles(path, [self.p.name, self.q.name])
         self.q.active = False
         doc = self.titles(path, [self.p.name])
-        self.assertNotIn('Camp gear', doc.cssselect('.gt_links')[0].text_content())
+        self.assertNotIn('Camp gear', doc.xpath("//nav[contains(@class,'gt_links')]")[0].text_content())
         self.p.is_published = False
         self.titles(path, [])
         self.p.is_published = True
@@ -113,7 +113,7 @@ class TestPublic(HttpCase):
         self.titles(path + f'&print-{attr.id}=stripes-{attr.value_ids[0].id}', [self.p.name])
         self.site.shop_ppg = 1
         doc = self.titles(path + '&order=list_price+desc', [self.q.name])
-        self.assertIn('2 products', ' '.join(doc.cssselect('.gt_sf')[0].text_content().split()))
+        self.assertIn('2 products', ' '.join(doc.xpath("//details[contains(@class,'gt_panel')]/..")[0].text_content().split()))
         self.titles('/shop/page/2?brands=quartz&order=list_price+desc', [self.p.name])
         self.titles('/brands/quartz?order=list_price+desc', [self.q.name])
 
@@ -164,10 +164,8 @@ class TestPublic(HttpCase):
     def test_265_269_native(self):
         self.q.is_published = False
         for display in ('tax_included', 'tax_excluded'):
-            self.site.tax_display = display
+            self.site.show_line_subtotals_tax_selection = display
             native = self.titles('/shop?search=Quartz', [self.p.name])
             scoped = self.titles('/brands/quartz', [self.p.name])
-            for doc in (native, scoped):
-                self.assertTrue(doc.cssselect('.oe_product_cart .oe_currency_value'))
-            self.assertEqual(*[doc.cssselect('.oe_product_cart .oe_currency_value')[0].getparent().text_content()
-                               for doc in (native, scoped)])
+            price = "//*[contains(@class,'oe_product_cart')]//*[contains(@class,'oe_currency_value')]/.."
+            self.assertEqual(*[doc.xpath(price)[0].text_content() for doc in (native, scoped)])
