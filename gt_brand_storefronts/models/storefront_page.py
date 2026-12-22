@@ -82,7 +82,8 @@ class StorefrontPage(models.Model):
         # Read all links before applying access checks, including archived or rule-hidden products.
         pages = self.sudo().with_context(active_test=False)
         for related in (pages.curated_product_ids, pages.vendor_id, pages.brand_id, pages.website_id):
-            related.with_env(self.env).check_access('read')
+            if related:
+                related.with_env(self.env).check_access('read')
         for page in pages:
             company = page.website_id.company_id
             if not self.env.su and company not in self.env.companies:

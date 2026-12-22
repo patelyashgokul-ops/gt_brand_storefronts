@@ -82,7 +82,7 @@ class StorefrontBrand(models.Model):
             if changed and changed._referenced():
                 raise ValidationError(_("Remove brand references before changing ownership."))
         if 'active' in vals and not vals['active']:
-            pages = self.env['gt.storefront.page'].sudo().search([
+            pages = self.env['gt.storefront.page'].sudo().search_count([
                 ('brand_id', 'in', self.ids), ('is_published', '=', True)], limit=1)
             if pages:
                 raise ValidationError(_("Unpublish this brand’s storefronts before archiving."))
