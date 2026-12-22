@@ -43,6 +43,12 @@ class TestBrand(StorefrontCase):
         self.p.with_user(self.manager).gt_storefront_brand_id = self.brand.id
         self.assertEqual(self.p.product_variant_id.gt_storefront_brand_id, self.brand)
 
+    def test_create_batch(self):
+        batch = self.Product.with_user(self.manager).create([
+            dict(name='Daypack', company_id=self.a.id, gt_storefront_brand_id=self.brand.id),
+            dict(name='Compass', company_id=False, gt_storefront_brand_id=self.shared.id)])
+        self.assertEqual(batch.gt_storefront_brand_id, self.brand | self.shared)
+
     def test_07_cross(self):
         with self.assertRaises(ValidationError):
             self.p.gt_storefront_brand_id = self.other
