@@ -6,3 +6,5 @@ page_read,Page reader,gt.storefront.page,group_user,r,
 page_manage,Page manager,gt.storefront.page,group_manager,crud,
 page_scope,Page ownership,gt.storefront.page,,crud,"[('company_id','in',company_ids)]"
 assignment_manage,Brand assignment,gt.storefront.brand.assignment.wizard,group_manager,crud,
+campaign_manage,Campaign manager,gt.storefront.campaign,group_manager,crud,
+campaign_scope,Campaign ownership,gt.storefront.campaign,,crud,"[('storefront_id.company_id','in',company_ids)]"

@@ -18,6 +18,7 @@
         "views/product_template_views.xml",
         "wizard/brand_assignment_wizard_views.xml",
         "views/storefront_menus.xml",
+        "views/campaign.xml",
         "views/public.xml",
     ],
     "assets": {"web.assets_frontend": ["gt_brand_storefronts/static/src/storefront.scss"]},

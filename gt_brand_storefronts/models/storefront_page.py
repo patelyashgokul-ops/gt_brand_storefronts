@@ -31,6 +31,64 @@ class StorefrontPage(models.Model):
     seo_title = fields.Char(translate=True, string='SEO Title')
     seo_description = fields.Text(translate=True, string='SEO Description')
 
+    website_indexed = fields.Boolean(default=True, help="Allow indexing and include in the website sitemap.")
+    og_title = fields.Char(translate=True, string="Social Title")
+    og_description = fields.Text(translate=True, string="Social Description")
+    campaign_count = fields.Integer(compute='_campaign_count', groups='gt_brand_storefronts.group_manager')
+    empty_catalog = fields.Boolean(compute='_empty_catalog', groups='gt_brand_storefronts.group_manager')
+
+    def _public_catalog(self):
+        from ..controllers.catalog import Catalog
+        site = self.website_id
+        public = site.with_user(site.user_id).with_context(website_id=site.id, allowed_company_ids=[site.company_id.id])
+        return Catalog(public.env, public)
+
+    def _empty_catalog(self):
+        for page in self:
+            page.empty_catalog = False
+            if page._origin.id and page.website_id:
+                catalog = page._public_catalog()
+                page.empty_catalog = not catalog.products.search_count(catalog.membership(page._origin), limit=1)
+
+    def _campaign_count(self):
+        counts = dict(self.env['gt.storefront.campaign']._read_group(
+            [('storefront_id', 'in', self.ids), ('active', '=', True)], ['storefront_id'], ['__count']))
+        for page in self:
+            page.campaign_count = counts.get(page, 0)
+
+    def action_campaigns(self):
+        self.ensure_one()
+        require_manager(self.env)
+        self.check_access('read')
+        return dict(type='ir.actions.act_window', name=_("Campaigns"), res_model='gt.storefront.campaign',
+                    view_mode='list,form', domain=[('storefront_id', '=', self.id)],
+                    context={'default_storefront_id': self.id})
+
+    def action_publish(self):
+        self.write({'is_published': True})
+
+    def action_unpublish(self):
+        self.write({'is_published': False})
+
+    def _path(self):
+        from urllib.parse import quote
+        return '/' + self.page_type + 's/' + quote(self.slug)
+
+    def _open(self, campaign=None, live=False):
+        self.ensure_one()
+        require_manager(self.env)
+        self.check_access('write')
+        if live and not self.is_published:
+            raise ValidationError(_("Publish the storefront first."))
+        path = self._path() if live else f'/storefront-preview/{self.id}/{campaign or 0}'
+        return dict(type='ir.actions.act_url', url=(self.website_id.domain or '').rstrip('/') + path, target='new')
+
+    def action_preview(self):
+        return self._open()
+
+    def action_live(self):
+        return self._open(live=True)
+
     _brand_site = models.Constraint('UNIQUE(brand_id, website_id)', 'This brand already has a storefront here.')
     _url = models.Constraint('UNIQUE(website_id, page_type, slug)', 'This URL is already reserved.')
 
@@ -47,8 +105,8 @@ class StorefrontPage(models.Model):
             raise ValidationError(_("Company and publication history are managed automatically."))
         if 'slug' in vals:
             vals['slug'] = self.env['ir.http']._slugify_one(vals['slug'] or '')
-            if not vals['slug']:
-                raise ValidationError(_("Enter a slug containing letters or digits."))
+            if not vals['slug'] or len(vals['slug']) > 160:
+                raise ValidationError(_("Enter a slug containing letters or digits, up to 160 characters."))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -68,10 +126,11 @@ class StorefrontPage(models.Model):
         self._normalize(vals)
         keys = {'website_id', 'page_type', 'slug', 'brand_id', 'vendor_id'} & vals.keys()
         for page in self:
-            if page.identity_locked and any(
+            if (page.identity_locked or (keys and self.env['gt.storefront.campaign'].sudo().with_context(
+                    active_test=False).search_count([('storefront_id', '=', page.id)], limit=1))) and any(
                 (page[k].id if k.endswith('_id') else page[k]) != vals[k] for k in keys
             ):
-                raise ValidationError(_("Published identities are permanent. Archive and create another page."))
+                raise ValidationError(_("Published identities and pages with campaigns are locked. Archive and create another page."))
         if vals.get('is_published'):
             vals['identity_locked'] = True
         result = super().write(vals)
@@ -96,7 +155,7 @@ class StorefrontPage(models.Model):
             for records in (page.brand_id, page.vendor_id, page.curated_product_ids):
                 if records and records.company_id - company:
                     raise ValidationError(_("Every reference must be shared or owned by the website company."))
-            if page.is_published and (not page.active or not (page.public_display_name or '').strip()
+            if page.is_published and (not page.active or len(page.slug) > 160 or not (page.public_display_name or '').strip()
                                       or (page.brand_id and not page.brand_id.active)):
                 raise ValidationError(_("Publication requires an active page, public title and active brand if applicable."))
 

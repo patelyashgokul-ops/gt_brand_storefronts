@@ -1,4 +1,4 @@
-from urllib.parse import quote
+from urllib.parse import urlencode
 
 from werkzeug.exceptions import NotFound
 
@@ -9,9 +9,9 @@ from odoo.tools import SQL
 class Catalog:
     """Per-request policy. Elevated records never enter the render context."""
 
-    def __init__(self, env):
+    def __init__(self, env, site=None):
         self.env = env
-        self.site = env.website
+        self.site = site or env.website
         self.products = env['product.template']
         self.pages = env['gt.storefront.page'].sudo().with_context(prefetch_fields=False)
         self.company = self.site.company_id.id
@@ -24,14 +24,14 @@ class Catalog:
                        Domain('public_categ_ids.not_in_shop', '=', False)]),
         ])
 
-    def scope(self, kind):
+    def scope(self, kind, preview=False):
         if kind not in ('brand', 'vendor') or not self.site.has_ecommerce_access():
             raise NotFound()
         owner = [('brand_id.active', '=', True), ('brand_id.company_id', 'in', [False, self.company])] if kind == 'brand' else [
             ('vendor_id', '!=', False), ('vendor_id.company_id', 'in', [False, self.company])]
         return [('website_id', '=', self.site.id), ('company_id', '=', self.company),
-                ('page_type', '=', kind), ('active', '=', True), ('is_published', '=', True),
-                ('public_display_name', '!=', False)] + owner
+                ('page_type', '=', kind), ('active', '=', True)] + owner + (
+                    [] if preview else [('is_published', '=', True), ('public_display_name', '!=', False)])
 
     def resolve(self, kind, raw):
         if not isinstance(raw, str) or len(raw) > 2048:
@@ -47,7 +47,7 @@ class Catalog:
     @staticmethod
     def card(page):
         return dict(title=page.public_display_name, summary=page.short_description,
-                    url='/' + page.page_type + 's/' + quote(page.slug),
+                    url=page._path(),
                     featured=page.featured, logo=bool(page.logo or page.brand_id.logo))
 
     def membership(self, pages):
@@ -59,6 +59,18 @@ class Catalog:
             query = SQL('SELECT %s FROM %s WHERE %s = %s', SQL.identifier(field.column2),
                         SQL.identifier(field.relation), SQL.identifier(field.column1), pages.id)
         return self.visible & Domain('id', 'in', query)
+
+    def destination(self, campaign, domain):
+        if campaign.cta_type == 'product' and campaign.target_product_id:
+            product = self.products.search(domain & Domain('id', '=', campaign.target_product_id.id), limit=1)
+            return product.website_url if product else False
+        if campaign.cta_type == 'category' and campaign.target_category_id:
+            category = self.env['product.public.category'].search(Domain.AND([
+                self.site.website_domain(), [('id', '=', campaign.target_category_id.id), ('not_in_shop', '=', False)]]))
+            if category and any(row[0] == category.website_url for row in self.navigation(domain)):
+                page = campaign.storefront_id
+                return category.website_url + '?' + urlencode({'gt_store': page.page_type + ':' + page.slug})
+        return False
 
     def counts(self, pages, kind):
         if not pages:
