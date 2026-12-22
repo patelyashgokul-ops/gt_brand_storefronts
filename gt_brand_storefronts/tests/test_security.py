@@ -23,8 +23,9 @@ class TestSecurity(StorefrontCase):
     def test_25_external(self):
         from odoo.tests.common import new_test_user
         portal = new_test_user(self.env, login='gt156portal', groups='base.group_portal')
+        page = self.collection()
         for user in (portal, self.env.ref('base.public_user')):
-            for record in (self.brand, self.collection() if user == portal else self.Page.search([], limit=1)):
+            for record in (self.brand, page):
                 with self.assertRaises(AccessError):
                     record.with_user(user).read(['name'])
 

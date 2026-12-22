@@ -8,7 +8,7 @@ from .common import StorefrontCase
 class TestBrand(StorefrontCase):
     def test_01_shared(self):
         self.assertFalse(self.shared.company_id)
-        self.assertEqual(self.shared.code, 'NS')
+        self.assertEqual(self.shared.code, 'GT156-NS')
 
     def test_02_owned(self):
         self.assertEqual(self.brand.company_id, self.a)
@@ -23,7 +23,7 @@ class TestBrand(StorefrontCase):
     def test_04_shared_unique(self):
         self.shared.action_archive()
         with self.assertRaises(IntegrityError):
-            self.Brand.create(dict(name='x', code='ns', company_id=False))
+            self.Brand.create(dict(name='x', code='gt156-ns', company_id=False))
 
     @mute_logger('odoo.sql_db')
     def test_05_owned_unique(self):

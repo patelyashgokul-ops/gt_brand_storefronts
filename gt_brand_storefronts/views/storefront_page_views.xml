@@ -71,7 +71,7 @@
                         </page>
                         <page string="Collection" invisible="page_type != 'vendor'">
                             <field name="curated_product_ids" domain="[('company_id','in',[False, company_id])]" options="{'no_create':True}">
-                                <list create="0" edit="0"><field name="name"/><field name="company_id"/></list>
+                                <list edit="0"><field name="name"/><field name="company_id"/></list>
                             </field>
                         </page>
                         <page string="SEO"><group><field name="seo_title"/><field name="seo_description"/></group></page>

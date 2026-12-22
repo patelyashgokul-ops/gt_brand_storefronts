@@ -20,7 +20,7 @@ class StorefrontCase(TransactionCase):
             {'name': 'PureLeaf Direct', 'company_id': cls.b.id}])
         cls.vendor = env['res.partner'].create({'name': 'Summit Distribution'})
         cls.shared, cls.brand, cls.other = cls.Brand.create([
-            dict(name='Northstar Electronics', code=' ns ', company_id=False),
+            dict(name='Northstar Electronics', code=' gt156-ns ', company_id=False),
             dict(name='UrbanPeak Sports', code='up', company_id=cls.a.id),
             dict(name='PureLeaf Beauty', code='pl', company_id=cls.b.id)])
         cls.p, cls.q, cls.global_p, cls.foreign, cls.old = cls.Product.create([

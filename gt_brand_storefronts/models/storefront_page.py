@@ -34,6 +34,14 @@ class StorefrontPage(models.Model):
     _brand_site = models.Constraint('UNIQUE(brand_id, website_id)', 'This brand already has a storefront here.')
     _url = models.Constraint('UNIQUE(website_id, page_type, slug)', 'This URL is already reserved.')
 
+    @api.onchange('page_type')
+    def _onchange_page_type(self):
+        if self.page_type == 'brand':
+            self.vendor_id = False
+            self.curated_product_ids = False
+        else:
+            self.brand_id = False
+
     def _normalize(self, vals):
         if 'company_id' in vals or 'identity_locked' in vals:
             raise ValidationError(_("Company and publication history are managed automatically."))
@@ -71,9 +79,13 @@ class StorefrontPage(models.Model):
         return result
 
     def _validate_configuration(self):
-        for page in self.with_context(active_test=False):
+        # Read all links before applying access checks, including archived or rule-hidden products.
+        pages = self.sudo().with_context(active_test=False)
+        for related in (pages.curated_product_ids, pages.vendor_id, pages.brand_id, pages.website_id):
+            related.with_env(self.env).check_access('read')
+        for page in pages:
             company = page.website_id.company_id
-            if company not in self.env.companies and not self.env.su:
+            if not self.env.su and company not in self.env.companies:
                 raise ValidationError(_("Select a website in an enabled company."))
             if page.page_type == 'brand':
                 if not page.brand_id or page.vendor_id or page.curated_product_ids:

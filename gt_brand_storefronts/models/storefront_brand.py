@@ -4,7 +4,7 @@ from odoo.exceptions import AccessError, ValidationError
 
 def require_manager(env):
     if not env.su and not env.user.has_group('gt_brand_storefronts.group_manager'):
-        raise AccessError(_("Storefront Manager rights are required."))
+        raise AccessError(env._("Storefront Manager rights are required."))
 
 
 class StorefrontBrand(models.Model):
@@ -53,8 +53,7 @@ class StorefrontBrand(models.Model):
         return (env['product.template'].search_count([('gt_storefront_brand_id', 'in', self.ids)], limit=1)
                 or env['gt.storefront.page'].search_count([('brand_id', 'in', self.ids)], limit=1))
 
-    @staticmethod
-    def _clean(vals):
+    def _clean(self, vals):
         if 'code' in vals:
             vals['code'] = (vals['code'] or '').strip().upper()
         if any(key in vals and not (vals[key] or '').strip() for key in ('name', 'code')):
@@ -82,9 +81,9 @@ class StorefrontBrand(models.Model):
             changed = self.filtered(lambda b: b.company_id.id != vals['company_id'])
             if changed and changed._referenced():
                 raise ValidationError(_("Remove brand references before changing ownership."))
-        if vals.get('active') is False:
+        if 'active' in vals and not vals['active']:
             pages = self.env['gt.storefront.page'].sudo().search([
-                ('brand_id', 'in', self.ids), ('is_published', '=', True)])
+                ('brand_id', 'in', self.ids), ('is_published', '=', True)], limit=1)
             if pages:
                 raise ValidationError(_("Unpublish this brand’s storefronts before archiving."))
         return super().write(vals)

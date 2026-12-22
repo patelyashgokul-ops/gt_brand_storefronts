@@ -55,4 +55,5 @@ class BrandAssignment(models.TransientModel):
             raise ValidationError(_("Confirm replacement of existing brands."))
         if changed:
             changed.write({'gt_storefront_brand_id': self.brand_id.id})
+        self.invalidate_recordset(['selected_count', 'assigned_count', 'change_count'])
         return {'type': 'ir.actions.act_window_close'}
