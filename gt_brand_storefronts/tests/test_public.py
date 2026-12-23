@@ -52,6 +52,10 @@ class TestPublic(HttpCase):
         return doc
 
     def test_201_213_directory(self):
+        self.a.brand_id.description = '<p>Quartz public story</p>'
+        self.assertNotIn('Quartz public story', self.get('/brands/quartz').text)
+        self.a.use_brand_description = True
+        self.assertIn('Quartz public story', self.get('/brands/quartz').text)
         doc = html.fromstring(self.get('/brands?q=Quartz').content)
         cards = doc.xpath("//a[contains(@class,'gt_feature')]")
         self.assertEqual(len(cards), 1)

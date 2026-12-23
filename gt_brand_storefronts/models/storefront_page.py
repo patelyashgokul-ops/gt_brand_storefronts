@@ -24,6 +24,9 @@ class StorefrontPage(models.Model):
     cover_image = fields.Image(max_width=1920, max_height=1080)
     short_description = fields.Text(translate=True)
     description = fields.Html(translate=True)
+    use_brand_description = fields.Boolean(
+        string="Show brand description",
+        help="Use the brand's translated description instead of this page's description.")
     curated_product_ids = fields.Many2many('product.template', string='Curated Products')
     featured = fields.Boolean()
     is_published = fields.Boolean(copy=False, string='Published')

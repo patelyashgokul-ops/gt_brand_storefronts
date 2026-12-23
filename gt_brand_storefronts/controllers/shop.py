@@ -203,7 +203,8 @@ class Storefront(WebsiteSale):
             preview = len(scope) > 4
             campaign = scope[4] if preview else self.env['gt.storefront.campaign'].sudo()._winner(page)
             card = dict(catalog.card(page), cover=bool(page.cover_image),
-                        body=page.description, vendor=page.page_type == 'vendor')
+                        body=page.brand_id.description if page.brand_id and page.use_brand_description else page.description,
+                        vendor=page.page_type == 'vendor')
             title = page.seo_title or card['title'] or ''
             description = page.seo_description or card['summary'] or ''
             base = catalog.site.get_base_url().rstrip('/')

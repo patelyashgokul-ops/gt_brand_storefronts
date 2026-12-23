@@ -79,7 +79,8 @@
                         <page string="Presentation">
                             <group><field name="cover_image" widget="image" options="{'size':[480,180]}"/>
                                 <field name="short_description"/></group>
-                            <field name="description"/>
+                            <group invisible="page_type != 'brand'"><field name="use_brand_description"/></group>
+                            <field name="description" invisible="page_type == 'brand' and use_brand_description"/>
                         </page>
                         <page string="Collection" invisible="page_type != 'vendor'">
                             <field name="curated_product_ids" domain="[('company_id','in',[False, company_id])]" options="{'no_create':True}">

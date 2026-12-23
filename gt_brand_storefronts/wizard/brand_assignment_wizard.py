@@ -21,10 +21,48 @@ class BrandAssignment(models.TransientModel):
         if 'product_ids' in names and self.env.context.get('active_ids'):
             if self.env.context.get('active_model') != 'product.template':
                 raise ValidationError(_("Select product templates."))
-            products = self.env['product.template'].browse(self.env.context['active_ids'])
+            ids = self.env.context['active_ids']
+            self._check_ids(ids)
+            products = self.env['product.template'].browse(ids)
             self._validate_selection(products)
             vals['product_ids'] = [fields.Command.set(products.ids)]
         return vals
+
+    @api.model
+    def _check_ids(self, ids):
+        if not isinstance(ids, (list, tuple)) or any(
+                type(i) is not int or not 0 < i <= 2147483647 for i in ids):
+            raise ValidationError(_("Select existing product templates."))
+
+    @api.model
+    def _check_commands(self, commands):
+        # A selection must never create, edit or delete product templates.
+        if not isinstance(commands, (list, tuple)):
+            raise ValidationError(_("Invalid product selection."))
+        for cmd in commands:
+            if isinstance(cmd, (list, tuple)) and cmd:
+                if cmd[0] == fields.Command.CLEAR:
+                    continue
+                if cmd[0] == fields.Command.SET and len(cmd) == 3:
+                    self._check_ids(cmd[2])
+                    continue
+                if cmd[0] in (fields.Command.LINK, fields.Command.UNLINK) and len(cmd) >= 2:
+                    self._check_ids([cmd[1]])
+                    continue
+            raise ValidationError(_("Select products without editing them."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if 'product_ids' not in vals:
+                vals['product_ids'] = self.default_get(['product_ids']).get('product_ids', [])
+            self._check_commands(vals['product_ids'])
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'product_ids' in vals:
+            self._check_commands(vals['product_ids'])
+        return super().write(vals)
 
     @api.model
     def _validate_selection(self, products):
