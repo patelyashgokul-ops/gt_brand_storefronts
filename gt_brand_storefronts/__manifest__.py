@@ -5,7 +5,6 @@
     "category": "Website/eCommerce",
     "author": "Golok Technology",
     "support": "patelyash.gokul@gmail.com",
-    "live_test_url": "mailto:patelyash.gokul@gmail.com?subject=Schedule%20Demo%20-%20Brand%20Storefronts%20%26%20Vendor%20Pages",
     "price": 59.00,
     "currency": "USD",
     "license": "OPL-1",
