@@ -3,10 +3,39 @@
     min-width: 0;
     img { max-width: 100%; }
     a:focus-visible, summary:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-    .gt_intro, &.gt_hero, .gt_feature {
+    &.gt_hero, .gt_feature {
         background: linear-gradient(115deg, rgba($primary, .13), rgba($primary, .025));
     }
-    .gt_intro { padding: clamp(1.25rem, 5vw, 4rem); border-radius: 1.25rem; }
+    .gt_intro {
+        padding: clamp(1.25rem, 5vw, 4rem);
+        border-radius: 1.25rem;
+        background: radial-gradient(ellipse at 100% 0, #215664, transparent 68%), #0c192a;
+        color: #fff;
+        h1 { color: inherit; }
+        .btn { background: #f0c887; border-color: #f0c887; color: #0c192a; font-weight: 600; }
+        .btn:hover { background: #ffe1ab; }
+        .form-control { min-height: 3rem; }
+    }
+    .gt_directory_nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem 1.25rem;
+        a {
+            padding: .5rem 0;
+            color: #fff;
+            text-decoration: none;
+            border-bottom: 2px solid transparent;
+            &:hover, &[aria-current] { color: #f0c887; border-color: currentColor; }
+        }
+    }
+    &.gt_hero {
+        h1 { letter-spacing: -.025em; }
+        .lead { max-width: 55ch; }
+        .btn { max-width: 100%; white-space: normal; }
+        .d-inline-flex { max-width: 100%; }
+        .gt_logo { width: 5rem; }
+        .gt_logo, .gt_initial { flex-shrink: 0; }
+    }
     form { max-width: 34rem; }
     .gt_grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(unquote("min(100%, 16rem)"), 1fr)); gap: 1.25rem; }
     .gt_card, .gt_panel {
@@ -22,7 +51,22 @@
         color: inherit;
         text-align: center;
         text-decoration: none;
-        &:hover { border-color: $primary; box-shadow: 0 .5rem 2rem rgba(0,0,0,.07); }
+        min-width: 0;
+        > * { max-width: 100%; }
+        &:hover, &:focus-visible { color: inherit; border-color: $primary; box-shadow: 0 .5rem 2rem rgba(0,0,0,.07); }
+    }
+    .gt_panel summary { cursor: pointer; padding: .375rem 0; }
+    .gt_feature:only-child {
+        @media (min-width: 768px) {
+            display: grid;
+            grid-template-columns: 8rem minmax(0, 1fr) auto;
+            gap: .4rem 1.75rem;
+            padding: 2rem;
+            text-align: left;
+            .gt_logo, .gt_initial { grid-area: 1 / 1 / 4 / 2; justify-self: center; }
+            h3, p, .small { grid-column: 2; margin: 0 !important; }
+            strong { grid-area: 1 / 3 / 4 / 4; margin: 0 !important; }
+        }
     }
     .gt_logo, .gt_initial { height: 5rem; width: 8rem; object-fit: contain; }
     .gt_initial {
@@ -49,7 +93,9 @@
             border-radius: 1.4rem;
             color: inherit;
             text-decoration: none;
-            &:hover, &[aria-current] { background: rgba($primary, .12); border-color: $primary; }
+            &:hover { background: rgba($primary, .12); border-color: $primary; }
+            &[aria-current] { background: #10263e; border-color: #10263e; color: #fff; font-weight: 600; }
+            &:focus-visible { outline-color: $primary; }
         }
     }
 }

@@ -3,7 +3,11 @@
         <t t-call="website.layout">
             <div id="wrap" class="gt_sf container py-5">
                 <header class="gt_intro">
-                    <a href="/shop">Shop</a>
+                    <nav class="gt_directory_nav" aria-label="Browse the shop">
+                        <a href="/shop">Shop</a>
+                        <a href="/brands" t-att-aria-current="'page' if not vendor else None">Brands</a>
+                        <a href="/vendors" t-att-aria-current="'page' if vendor else None">Vendor Collections</a>
+                    </nav>
                     <h1 class="display-4 fw-bold my-3"><t t-if="vendor">Vendor Collections</t><t t-else="">Brands</t></h1>
                     <form method="get" t-att-action="path" class="input-group" role="search">
                         <input class="form-control" type="search" name="q" maxlength="100" t-att-value="q"
@@ -67,7 +71,7 @@
                 </div>
                 <div t-if="gt_offer" class="container py-5">
                     <div class="row align-items-center gy-4">
-                        <div class="col">
+                        <div class="col-12 col-lg">
                             <a t-att-href="'/vendors' if gt_page['vendor'] else '/brands'" class="d-inline-flex align-items-center gap-3 fw-bold">
                                 <t t-call="gt_brand_storefronts.logo" card="gt_page"/>
                                 <span t-out="gt_page['title']"/>
@@ -107,7 +111,7 @@
         <xpath expr="//header[@id='o_wsale_products_header']" position="inside">
             <div class="gt_sf py-2" t-if="gt_brands or gt_page">
                 <details t-if="gt_brands" class="gt_panel" t-att-open="'open' if gt_action else None">
-                    <summary class="fw-bold">Brands</summary>
+                    <summary class="fw-bold">Brands <span t-if="gt_action" class="ms-2 small text-primary" t-out="len([b for b in gt_brands if b[1]])"/></summary>
                     <nav class="gt_links mt-2" aria-label="Brands">
                         <a t-foreach="gt_brands" t-as="option" t-att-href="option[2]" t-att-aria-current="'true' if option[1] else None">
                             <t t-out="option[0]"/><t t-if="option[1]"> ×</t>

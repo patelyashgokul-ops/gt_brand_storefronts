@@ -7,6 +7,7 @@
     "support": "patelyash.gokul@gmail.com",
     "price": 59.00,
     "currency": "USD",
+    "images": ["static/description/banner.jpg"],
     "license": "OPL-1",
     "depends": ["website_sale"],
     "data": [
