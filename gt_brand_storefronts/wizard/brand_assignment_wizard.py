@@ -17,6 +17,9 @@ class BrandAssignment(models.TransientModel):
 
     @api.model
     def default_get(self, names):
+        # Odoo normalizes relational defaults to SET before returning them.
+        if 'product_ids' in names and 'default_product_ids' in self.env.context:
+            self._check_commands(self.env.context['default_product_ids'])
         vals = super().default_get(names)
         if 'product_ids' in names and self.env.context.get('active_ids'):
             if self.env.context.get('active_model') != 'product.template':
