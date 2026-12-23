@@ -1,7 +1,7 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
-from .storefront_brand import require_manager
+from .storefront_brand import guard_reference, require_manager
 
 
 class StorefrontPage(models.Model):
@@ -121,6 +121,7 @@ class StorefrontPage(models.Model):
             vals['identity_locked'] = bool(vals.get('is_published', defaults.get('is_published')))
         pages = super().create(vals_list)
         pages._validate_configuration()
+        guard_reference(pages.brand_id)
         return pages
 
     def write(self, vals):
@@ -138,6 +139,8 @@ class StorefrontPage(models.Model):
             vals['identity_locked'] = True
         result = super().write(vals)
         self._validate_configuration()
+        if vals.get('brand_id') or vals.get('is_published'):
+            guard_reference(self.brand_id)
         return result
 
     def _validate_configuration(self):

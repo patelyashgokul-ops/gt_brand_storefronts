@@ -1,7 +1,7 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
-from .storefront_brand import require_manager
+from .storefront_brand import guard_reference, require_manager
 
 
 class ProductTemplate(models.Model):
@@ -31,6 +31,7 @@ class ProductTemplate(models.Model):
         if brands:
             require_manager(self.env)
             brands.check_access('read')
+            guard_reference(brands)
             if any(not brand.active for brand in brands):
                 raise ValidationError(_("Choose an active brand."))
             for product in products:
@@ -45,6 +46,7 @@ class ProductTemplate(models.Model):
             target = self.env['gt.storefront.brand'].browse(vals[key])
             if target:
                 target.check_access('read')
+                guard_reference(target)
                 if not target.active and any(p[key] != target for p in self):
                     raise ValidationError(_("Choose an active brand."))
         result = super().write(vals)

@@ -2,7 +2,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.fields import Domain
 
-from .storefront_brand import require_manager
+from .storefront_brand import guard_reference, require_manager
 
 
 class Campaign(models.Model):
@@ -94,6 +94,7 @@ class Campaign(models.Model):
             self._check_values(vals)
         records = super().create(vals_list)
         records._validate(True)
+        guard_reference(records.storefront_id)
         return records
 
     def write(self, vals):
@@ -101,6 +102,8 @@ class Campaign(models.Model):
         result = super().write(vals)
         self._validate(bool({'cta_type', 'target_category_id', 'target_product_id', 'storefront_id'} & vals.keys())
                        or vals.get('is_enabled'))
+        if vals.get('storefront_id'):
+            guard_reference(self.storefront_id)
         return result
 
     def _validate(self, check_target):

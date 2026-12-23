@@ -1,5 +1,19 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import AccessError, ValidationError
+from odoo.tools import SQL
+
+
+def guard_reference(records):
+    """Serialize new references with ownership, identity and archive changes.
+
+    Under repeatable read a lock alone can leave a concurrent parent writer
+    with a snapshot missing the new child. Version the parent row without
+    changing business fields or audit metadata. Only call after access checks.
+    """
+    if records:
+        records.env.cr.execute(SQL(
+            "UPDATE %s SET id = id WHERE id IN %s",
+            SQL.identifier(records._table), tuple(records.ids)))
 
 
 def require_manager(env):
